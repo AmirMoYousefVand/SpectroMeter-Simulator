@@ -564,11 +564,24 @@ class MainWindow(ctk.CTk):
                 grating_engine=self.grating_engine,
                 source=source,
                 measurements=self.view_calculations.measurements,
-                is_persian=LocalizationService.is_persian()
+                is_persian=LocalizationService.is_persian(),
+                optic_mode=self.optic_mode,
+                prism_engine=self.prism_engine
             )
-            messagebox.showinfo("Export Successful", f"Laboratory report saved to:\n{fpath}")
+            is_fa = LocalizationService.is_persian()
+            title = "خروجی موفق" if is_fa else "Export Successful"
+            msg = f"گزارش آزمایش با موفقیت در فایل زیر ذخیره شد:\n{fpath}" if is_fa else f"Laboratory report saved to:\n{fpath}"
+            messagebox.showinfo(title, msg)
+        except PermissionError:
+            is_fa = LocalizationService.is_persian()
+            title = "خطای دسترسی فایل" if is_fa else "File Access Error"
+            msg = "فایل در نرم‌افزار Word باز است.\nلطفاً فایل را در Word ببندید و مجدداً ذخیره کنید." if is_fa else "The destination file is currently open in Word.\nPlease close it in Word and retry."
+            messagebox.showerror(title, msg)
         except Exception as e:
-            messagebox.showerror("Export Failed", f"Word report export error:\n{e}")
+            is_fa = LocalizationService.is_persian()
+            title = "خطای ذخیره‌سازی" if is_fa else "Export Failed"
+            msg = f"خطا در ایجاد گزارش Word:\n{e}" if is_fa else f"Word report export error:\n{e}"
+            messagebox.showerror(title, msg)
 
     def _export_csv_data(self):
         """Exports observations table to CSV with UTF-8 BOM."""

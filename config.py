@@ -9,7 +9,7 @@ from typing import Dict, Any
 # ==============================================================================
 APP_TITLE = "Optical Spectrometer & Diffraction Grating Simulator"
 APP_SUBTITLE = "High-Precision Goniometric Spectroscopy Lab"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.1"
 
 APPEARANCE_MODE = "Dark"
 COLOR_THEME = "blue"

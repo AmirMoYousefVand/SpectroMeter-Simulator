@@ -208,6 +208,7 @@ class CalculationsView(ctk.CTkScrollableFrame):
             calc_val_str = f"n={calc_n:.4f}"
             true_val_str = f"n={true_n:.4f}" if true_n else "--"
             mode_tag = "Prism (n)"
+            calc_wl_nm = 0.0
         else:
             # Calculate experimental wavelength: λ = d * sin(θ) / |m|
             if order_m != 0:
@@ -219,6 +220,7 @@ class CalculationsView(ctk.CTkScrollableFrame):
             calc_val_str = f"{calc_wl_nm:.2f}"
             true_val_str = f"{true_wl_nm:.2f}"
             mode_tag = f"m={order_m}"
+            calc_n = 0.0
 
         row_data = {
             "index": len(self.measurements) + 1,
@@ -229,6 +231,10 @@ class CalculationsView(ctk.CTkScrollableFrame):
             "v2_str": v2.readout_str,
             "corr_deg": corr_deg,
             "dev_deg": dev_deg,
+            "true_wl_nm": true_wl_nm,
+            "calc_wl_nm": calc_wl_nm,
+            "true_n": true_n if true_n is not None else 0.0,
+            "calc_n": calc_n,
             "true_val_str": true_val_str,
             "calc_val_str": calc_val_str,
             "error_percent": err_percent,

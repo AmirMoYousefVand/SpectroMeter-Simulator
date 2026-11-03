@@ -18,13 +18,13 @@ class ExportService:
         fieldnames = [
             "Index",
             "Line_Name",
-            "Order_m",
+            "Mode_Order",
             "Vernier_1_Readout",
             "Vernier_2_Readout",
             "Corrected_Angle_deg",
             "Deviation_Angle_deg",
-            "Calculated_Wavelength_nm",
-            "True_Wavelength_nm",
+            "Calculated_Value",
+            "True_Reference_Value",
             "Relative_Error_Percent"
         ]
 
@@ -33,17 +33,25 @@ class ExportService:
             writer.writerow(fieldnames)
 
             for m in measurements:
+                order_tag = m.get("mode_tag") or f"m={m.get('order_m', 1)}"
+                calc_val = m.get("calc_val_str")
+                if calc_val is None:
+                    calc_val = f"{float(m.get('calc_wl_nm', 0.0)):.2f}"
+                true_val = m.get("true_val_str")
+                if true_val is None:
+                    true_val = f"{float(m.get('true_wl_nm', 0.0)):.2f}"
+
                 writer.writerow([
                     m.get("index", ""),
                     m.get("line_name", ""),
-                    m.get("order_m", ""),
+                    order_tag,
                     m.get("v1_str", ""),
                     m.get("v2_str", ""),
-                    f"{m.get('corr_deg', 0.0):.3f}",
-                    f"{m.get('dev_deg', 0.0):.3f}",
-                    f"{m.get('calc_wl_nm', 0.0):.2f}",
-                    f"{m.get('true_wl_nm', 0.0):.2f}",
-                    f"{m.get('error_percent', 0.0):.2f}"
+                    f"{float(m.get('corr_deg', 0.0)):.3f}",
+                    f"{float(m.get('dev_deg', 0.0)):.3f}",
+                    calc_val,
+                    true_val,
+                    f"{float(m.get('error_percent', 0.0)):.2f}%"
                 ])
 
     @staticmethod

@@ -175,10 +175,12 @@ def test_exports_docx_and_csv():
     engine = GratingEngine(lines_per_mm=600.0)
     source = SPECTRAL_SOURCES["Mercury (Hg)"]
 
-    dummy_measurements = [
+    # 1. Measurement matching real GUI runtime format (grating)
+    gui_measurements = [
         {
             "index": 1,
-            "line_name": "Green",
+            "line_name": "Green (546.1 nm)",
+            "mode_tag": "m=1",
             "order_m": 1,
             "v1_str": "19° 07'",
             "v2_str": "199° 08'",
@@ -186,32 +188,95 @@ def test_exports_docx_and_csv():
             "dev_deg": 19.125,
             "true_wl_nm": 546.074,
             "calc_wl_nm": 546.10,
-            "error_percent": 0.005
+            "calc_val_str": "546.10",
+            "true_val_str": "546.07",
+            "error_percent": 0.005,
+            "optic_mode": "grating"
+        },
+        {
+            "index": 2,
+            "line_name": "Yellow-1 (577.0 nm)",
+            "mode_tag": "Prism (n)",
+            "order_m": 1,
+            "v1_str": "52° 15'",
+            "v2_str": "232° 16'",
+            "corr_deg": 52.258,
+            "dev_deg": 52.258,
+            "calc_val_str": "n=1.6575",
+            "true_val_str": "n=1.6575",
+            "calc_n": 1.6575,
+            "true_n": 1.6575,
+            "error_percent": 0.000,
+            "optic_mode": "prism"
         }
     ]
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         # Test CSV export with BOM
         csv_path = os.path.join(tmp_dir, "test_report.csv")
-        ExportService.export_csv(csv_path, dummy_measurements)
+        ExportService.export_csv(csv_path, gui_measurements)
         assert os.path.exists(csv_path)
         with open(csv_path, "rb") as f:
             header_bytes = f.read(3)
             assert header_bytes == b'\xef\xbb\xbf', "CSV must contain UTF-8 BOM"
 
-        # Test Word export with OMML
-        docx_path = os.path.join(tmp_dir, "test_report.docx")
+        # Test Word export (Persian)
+        docx_fa = os.path.join(tmp_dir, "test_report_fa.docx")
         DocxEquationExporter.export_report(
-            filepath=docx_path,
+            filepath=docx_fa,
             model=model,
             grating_engine=engine,
             source=source,
-            measurements=dummy_measurements,
+            measurements=gui_measurements,
+            is_persian=True,
+            optic_mode="grating"
+        )
+        assert os.path.exists(docx_fa)
+        assert os.path.getsize(docx_fa) > 5000, "DOCX FA file too small"
+
+        # Test Word export (English, Prism mode)
+        docx_en = os.path.join(tmp_dir, "test_report_en.docx")
+        from physics.prism_engine import PrismEngine
+        prism = PrismEngine()
+        DocxEquationExporter.export_report(
+            filepath=docx_en,
+            model=model,
+            grating_engine=engine,
+            source=source,
+            measurements=gui_measurements,
+            is_persian=False,
+            optic_mode="prism",
+            prism_engine=prism
+        )
+        assert os.path.exists(docx_en)
+        assert os.path.getsize(docx_en) > 5000, "DOCX EN file too small"
+
+        # Test empty measurements
+        docx_empty = os.path.join(tmp_dir, "test_report_empty.docx")
+        DocxEquationExporter.export_report(
+            filepath=docx_empty,
+            model=model,
+            grating_engine=engine,
+            source=source,
+            measurements=[],
             is_persian=True
         )
-        assert os.path.exists(docx_path)
-        assert os.path.getsize(docx_path) > 5000, "DOCX file too small"
-    print("  ✓ Word OMML and CSV exports verified.")
+        assert os.path.exists(docx_empty)
+
+        # Validate with Word COM automation if installed
+        try:
+            import win32com.client
+            w_app = win32com.client.Dispatch("Word.Application")
+            w_app.Visible = False
+            w_doc = w_app.Documents.Open(os.path.abspath(docx_fa))
+            assert w_doc.Paragraphs.Count > 10, "Word document should have paragraphs"
+            w_doc.Close(False)
+            w_app.Quit()
+            print("    [Word COM] Validated document structure in Microsoft Word successfully.")
+        except Exception:
+            pass
+
+    print("  ✓ Word OMML and CSV exports verified (Grating, Prism, and Bilingual).")
 
 
 def test_localization_and_fonts():
