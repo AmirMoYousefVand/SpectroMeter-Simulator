@@ -62,7 +62,7 @@ class MainWindow(ctk.CTk):
         ctk.set_appearance_mode(APPEARANCE_MODE)
         ctk.set_default_color_theme(COLOR_THEME)
 
-        self.title(f"{APP_TITLE} — {APP_SUBTITLE}")
+        self.title(LocalizationService.t("app_title"))
 
         # Screen-aware geometry calculation for low-res & high-res displays
         self.update_idletasks()
