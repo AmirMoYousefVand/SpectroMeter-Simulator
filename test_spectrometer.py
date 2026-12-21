@@ -317,11 +317,27 @@ def test_gui_instantiation_smoke():
         app.tabview.set(tab_id)
         app._on_tab_changed()
 
-    # Test language toggle
+    # The visible scrollable shell must remain next to the result view in
+    # both directions. Gridding the inner widget hides the controls in RTL.
+    for lang in ("fa", "en"):
+        if LocalizationService.get_language() != lang:
+            app._toggle_language()
+        assert LocalizationService.get_language() == lang
+        app.geometry("980x560")
+        app.tabview.set("tab_2d")
+        app._on_tab_changed()
+        app.update()
+        shell = app.control_panel._parent_frame
+        result = app.center_frame
+        assert shell.winfo_ismapped() and result.winfo_ismapped()
+        assert app.control_panel.slit_slider.winfo_exists()
+        assert shell.grid_info()["in"] is app
+        assert app.view_apparatus_2d.canvas.winfo_width() > 200
+        if lang == "fa":
+            assert result.winfo_x() + result.winfo_width() <= shell.winfo_x()
+        else:
+            assert shell.winfo_x() + shell.winfo_width() <= result.winfo_x()
     app._toggle_language()
-    assert LocalizationService.get_language() == "en"
-    app._toggle_language()
-    assert LocalizationService.get_language() == "fa"
 
     # Test Reset All Parameters
     app.model.set_coarse_angle(120.0)

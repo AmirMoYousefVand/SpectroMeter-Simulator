@@ -320,7 +320,8 @@ class Apparatus2DView(ctk.CTkFrame):
         for key, (en, fa) in {"slit": ("Slit", "شکاف"), "focus": ("Focus", "فوکوس"),
                               "tilt": ("Table tilt", "شیب میز")}.items():
             x, y = positions[key]
-            self.canvas.create_text(x, y+17, text=fa if is_fa else en,
+            label_x, label_y = (x-24, y-23) if key == "tilt" else (x, y+17)
+            self.canvas.create_text(label_x, label_y, text=fa if is_fa else en,
                                     font=(family(is_fa), 9), fill=MUTED)
         tip_msg = ("تلسکوپ، شکاف، فوکوس و میز را با دستگیره تنظیم کنید."
                    if is_fa else "Drag or select a handle to adjust telescope, slit, focus, or table tilt.")

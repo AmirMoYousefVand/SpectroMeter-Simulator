@@ -50,6 +50,9 @@ from ui.views.profile_1d_view import Profile1DView
 from ui.views.calculations_view import CalculationsView
 from ui.views.guide_view import GuideView
 
+GITHUB_REPO_URL = "https://github.com/AmirMoYousefVand/SpectroMeter-Simulator"
+
+
 class MainWindow(ctk.CTk):
     """
     Main application root window hosting the complete spectrometer simulator.
@@ -96,6 +99,8 @@ class MainWindow(ctk.CTk):
 
         # Initial full calculation & pre-render ALL views
         self._initial_render_all()
+        self.tabview.set("tab_2d")
+        self._on_tab_changed()
 
     def _set_window_icon(self):
         """Applies application icon to taskbar and title bar."""
@@ -316,8 +321,8 @@ class MainWindow(ctk.CTk):
         footer_bar = ctk.CTkFrame(self, fg_color="#121216", height=28, corner_radius=0)
         footer_bar.grid(row=2, column=0, columnspan=2, sticky="ew")
 
-        copy_txt = "Optical Spectrometer Simulator © 2026 — Created for Advanced Wave Optics Education"
-        ctk.CTkLabel(footer_bar, text=copy_txt, font=font_num, text_color="#64748B").pack(side="left", padx=16, pady=2)
+        self.footer_credit = ctk.CTkLabel(footer_bar, font=font_num, text_color="#9bb2c8")
+        self.footer_credit.pack(side="left", padx=16, pady=2)
 
         # GitHub Repo Link Button
         gh_img = None
@@ -329,18 +334,18 @@ class MainWindow(ctk.CTk):
             except Exception:
                 pass
 
-        btn_gh = ctk.CTkButton(
+        btn_gh = self.btn_github = ctk.CTkButton(
             footer_bar,
             image=gh_img,
-            text="GitHub Repository",
+            text="GitHub",
             font=font_num,
             fg_color="transparent",
             hover_color="#1e1e24",
             text_color="#94A3B8",
             height=22,
-            width=130,
+            width=90,
             cursor="hand2",
-            command=lambda: webbrowser.open_new_tab("https://github.com/AmirMoYousefVand/SpectroMeter-Simulator")
+            command=self._open_github_repo
         )
         btn_gh.pack(side="right", padx=16, pady=2)
         self.spectrum_rule = ctk.CTkLabel(self.top_bar, text="", image=spectral_strip(), height=3)
@@ -350,6 +355,9 @@ class MainWindow(ctk.CTk):
         decorate_button(self.sound_btn)
         self._orient_workspace()
 
+    @staticmethod
+    def _open_github_repo():
+        webbrowser.open_new_tab(GITHUB_REPO_URL)
 
     def _update_tabview_titles(self):
         """Updates tabview segmented button labels for the active language."""
@@ -410,9 +418,12 @@ class MainWindow(ctk.CTk):
     def _orient_workspace(self):
         fa = LocalizationService.is_persian()
         sidebar = int(fa)
-        self.grid_columnconfigure(sidebar, weight=0)
-        self.grid_columnconfigure(1-sidebar, weight=1)
-        self.control_panel.grid_configure(column=sidebar)
+        self.grid_columnconfigure(sidebar, weight=0, minsize=0)
+        self.grid_columnconfigure(1-sidebar, weight=1, minsize=0)
+        # CTkScrollableFrame.grid manages its outer frame. Calling the
+        # inherited grid_configure would grid the internal frame on the root
+        # and place the workbench over the results in the RTL column swap.
+        self.control_panel.grid(row=1, column=sidebar, sticky="nsew", padx=6, pady=6)
         self.center_frame.grid_configure(column=1-sidebar, padx=6)
         self.brand_icon.pack_configure(side="right" if fa else "left")
         self.title_lbl.pack_configure(side="right" if fa else "left")
@@ -422,6 +433,12 @@ class MainWindow(ctk.CTk):
         self.spectrum_rule.place(relx=int(fa), rely=1, x=-16 if fa else 16, y=-3,
                                  anchor="se" if fa else "sw")
         self._update_sound_button()
+        self.footer_credit.configure(
+            text="شبیه‌ساز طیف‌سنج اپتیکی © ۲۰۲۶" if fa else "Optical Spectrometer Simulator © 2026",
+            font=FontManager.get_ui_font(10, "normal", fa),
+        )
+        self.footer_credit.pack_configure(side="right" if fa else "left")
+        self.btn_github.pack_configure(side="left" if fa else "right")
 
     def _apparatus_value(self, key):
         slider, _ = self._apparatus_control(key)

@@ -52,8 +52,8 @@ class LocalizationService:
             "fa": "ورنیه‌ها"
         },
         "tab_app_2d": {
-            "en": "Optical bench",
-            "fa": "میز اپتیک"
+            "en": "Workbench",
+            "fa": "کارگاه اپتیک"
         },
         "tab_app_3d": {
             "en": "3D apparatus",
