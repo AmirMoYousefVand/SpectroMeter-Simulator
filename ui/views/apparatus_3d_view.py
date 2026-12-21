@@ -137,6 +137,7 @@ class Apparatus3DView(ctk.CTkFrame):
         self.btn_cam_eye.configure(text=LocalizationService.t("cam_eyepiece"), font=font_btn)
         self.btn_cam_front.configure(text=LocalizationService.t("cam_front"), font=font_btn)
         self.lbl_rot.configure(text=LocalizationService.t("rot_label"), font=font_btn)
+        self._update_telemetry()
 
     def _on_scroll_zoom(self, event):
         if event.inaxes != self.ax:
@@ -173,7 +174,11 @@ class Apparatus3DView(ctk.CTkFrame):
         elev = self.ax.elev
         azim = self.ax.azim
         self.telemetry_label.configure(
-            text=f"Elev: {elev:.0f}° | Azim: {azim:.0f}° | Zoom: {self.zoom_level:.1f}x"
+            text=(
+                f"ارتفاع {elev:.0f}°   سمت {azim:.0f}°   بزرگ‌نمایی {self.zoom_level:.1f}×"
+                if LocalizationService.is_persian()
+                else f"Elev: {elev:.0f}° | Azim: {azim:.0f}° | Zoom: {self.zoom_level:.1f}×"
+            )
         )
 
     # Preset Camera Positions

@@ -10,3 +10,6 @@ Thumbs.db
 build/
 dist/
 *.spec.bak
+
+# Local tool settings
+.claude/settings.local.json

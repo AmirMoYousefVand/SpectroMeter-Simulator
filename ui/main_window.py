@@ -395,6 +395,7 @@ class MainWindow(ctk.CTk):
         LocalizationService.toggle_language()
         is_fa = LocalizationService.is_persian()
 
+        self.title(LocalizationService.t("app_title"))
         self.title_lbl.configure(text=LocalizationService.t("app_title"), font=FontManager.get_ui_font(14, "bold", is_fa))
         self.lang_btn.configure(text=LocalizationService.t("lang_switch"), font=FontManager.get_persian_font(11, "bold"))
         self.theme_btn.configure(text=LocalizationService.t("theme_toggle"), font=FontManager.get_ui_font(11, "bold", is_fa))
@@ -548,10 +549,11 @@ class MainWindow(ctk.CTk):
     # ==========================================================================
     def _export_docx_report(self):
         """Exports professional Word report with native OMML equations."""
+        is_fa = LocalizationService.is_persian()
         try:
             fpath = filedialog.asksaveasfilename(
                 defaultextension=".docx",
-                filetypes=[("Word Document", "*.docx")],
+                filetypes=[("سند ورد" if is_fa else "Word Document", "*.docx")],
                 initialfile="Spectrometer_Lab_Report.docx"
             )
             if not fpath:
@@ -585,16 +587,20 @@ class MainWindow(ctk.CTk):
 
     def _export_csv_data(self):
         """Exports observations table to CSV with UTF-8 BOM."""
+        is_fa = LocalizationService.is_persian()
         try:
             fpath = filedialog.asksaveasfilename(
                 defaultextension=".csv",
-                filetypes=[("CSV Dataset", "*.csv")],
+                filetypes=[("جدول CSV" if is_fa else "CSV Dataset", "*.csv")],
                 initialfile="spectrometer_measurements.csv"
             )
             if not fpath:
                 return
-
             ExportService.export_csv(fpath, self.view_calculations.measurements)
-            messagebox.showinfo("Export Successful", f"CSV dataset saved to:\n{fpath}")
+            title = "خروجی موفق" if is_fa else "Export Successful"
+            msg = f"جدول اندازه‌گیری در این مسیر ذخیره شد:\n{fpath}" if is_fa else f"CSV dataset saved to:\n{fpath}"
+            messagebox.showinfo(title, msg)
         except Exception as e:
-            messagebox.showerror("Export Failed", f"CSV export error:\n{e}")
+            title = "خطای ذخیره‌سازی" if is_fa else "Export Failed"
+            msg = f"خطای صدور CSV:\n{e}" if is_fa else f"CSV export error:\n{e}"
+            messagebox.showerror(title, msg)
