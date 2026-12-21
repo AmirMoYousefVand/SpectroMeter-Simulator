@@ -39,6 +39,7 @@ from utils.docx_exporter import DocxEquationExporter
 from utils.export_service import ExportService
 
 from ui.components.control_panel import ControlPanel
+from ui.lab_style import LabTabView, NIGHT, ACCENT, brand_mark, decorate_button, register_identity, spectral_strip, style_tabs, tone_header
 from ui.components.metrics_panel import MetricsPanel
 
 from ui.views.eyepiece_view import EyepieceView
@@ -74,7 +75,8 @@ class MainWindow(ctk.CTk):
         self.geometry(f"{target_w}x{target_h}+{x}+{y}")
         self.minsize(WINDOW_MIN_WIDTH, WINDOW_MIN_HEIGHT)
 
-        self._set_window_icon()
+        register_identity(self, "CFU.Optics.Spectrometer")
+        self.configure(fg_color=NIGHT)
 
         # Instantiate Physical Engines & Models
         self.model = SpectrometerModel()
@@ -112,17 +114,20 @@ class MainWindow(ctk.CTk):
         # ----------------------------------------------------------------------
         # ROW 0: Top Application Bar
         # ----------------------------------------------------------------------
-        top_bar = ctk.CTkFrame(self, fg_color="#181820", height=42, corner_radius=0)
-        top_bar.grid(row=0, column=0, columnspan=2, sticky="ew")
+        top_bar = self.top_bar = ctk.CTkFrame(self, height=52)
+        tone_header(top_bar)
+        top_bar.grid(row=0, column=0, columnspan=2, sticky="ew", padx=8, pady=(8, 0))
 
         # Left / Right Title
         self.title_lbl = ctk.CTkLabel(
             top_bar,
             text=LocalizationService.t("app_title"),
             font=font_h,
-            text_color="#38BDF8"
+            text_color=ACCENT
         )
-        self.title_lbl.pack(side="left" if not is_fa else "right", padx=16, pady=6)
+        self.brand_icon = ctk.CTkLabel(top_bar, text="", image=brand_mark(36))
+        self.brand_icon.pack(side="right" if is_fa else "left", padx=(12, 4), pady=6)
+        self.title_lbl.pack(side="left" if not is_fa else "right", padx=8, pady=6)
 
         # Action Switches Cluster
         btn_pack_side = "right" if not is_fa else "left"
@@ -223,13 +228,13 @@ class MainWindow(ctk.CTk):
         # ----------------------------------------------------------------------
         # ROW 1, COL 1: Center Multi-View Tabs & Bottom Telemetry
         # ----------------------------------------------------------------------
-        center_frame = ctk.CTkFrame(self, fg_color="transparent")
+        center_frame = self.center_frame = ctk.CTkFrame(self, fg_color="transparent")
         center_frame.grid(row=1, column=1, sticky="nsew", padx=(0, 6), pady=6)
         center_frame.grid_columnconfigure(0, weight=1)
         center_frame.grid_rowconfigure(0, weight=1)
 
         # 7-Tab Navigation View with stable internal IDs and callback
-        self.tabview = ctk.CTkTabview(center_frame, command=self._on_tab_changed)
+        self.tabview = LabTabView(center_frame, command=self._on_tab_changed)
         self.tabview.grid(row=0, column=0, sticky="nsew", pady=(0, 4))
 
         # Add 7 dedicated tabs with invariant string IDs
@@ -265,7 +270,9 @@ class MainWindow(ctk.CTk):
         self.view_apparatus_2d = Apparatus2DView(
             self.tab_2d,
             model=self.model,
-            on_angle_change=self._on_angle_dragged
+            on_angle_change=self._on_angle_dragged,
+            on_adjust=self._adjust_apparatus,
+            get_setting=self._apparatus_value,
         )
         self.view_apparatus_2d.grid(row=0, column=0, sticky="nsew")
 
@@ -336,6 +343,13 @@ class MainWindow(ctk.CTk):
             command=lambda: webbrowser.open_new_tab("https://github.com/AmirMoYousefVand/SpectroMeter-Simulator")
         )
         btn_gh.pack(side="right", padx=16, pady=2)
+        self.spectrum_rule = ctk.CTkLabel(self.top_bar, text="", image=spectral_strip(), height=3)
+        decorate_button(self.lang_btn, "language", is_fa)
+        decorate_button(self.theme_btn, "theme", is_fa)
+        decorate_button(self.darkroom_btn)
+        decorate_button(self.sound_btn)
+        self._orient_workspace()
+
 
     def _update_tabview_titles(self):
         """Updates tabview segmented button labels for the active language."""
@@ -352,6 +366,7 @@ class MainWindow(ctk.CTk):
             ("tab_calc", "tab_calc"),
             ("tab_guide", "tab_guide")
         ]
+        style_tabs(self.tabview, [key for key, _ in tab_map], is_fa)
         for tab_id, loc_key in tab_map:
             title = LocalizationService.t(loc_key)
             btn = self.tabview._segmented_button._buttons_dict.get(tab_id)
@@ -380,11 +395,53 @@ class MainWindow(ctk.CTk):
     def _toggle_sound(self):
         muted = not AudioEffects.is_muted()
         AudioEffects.set_muted(muted)
+        self._update_sound_button()
+
+    def _update_sound_button(self):
+        muted = AudioEffects.is_muted()
+        fa = LocalizationService.is_persian()
         self.sound_btn.configure(
             image=self.snd_mute_img if muted else self.snd_on_img,
-            text=" Muted" if muted else " Sound",
-            fg_color="#EF4444" if muted else "#10B981"
+            text=("بی‌صدا" if muted else "صدا") if fa else ("Muted" if muted else "Sound"),
+            font=FontManager.get_ui_font(11, "bold", fa),
+            fg_color="#8a3952" if muted else "#21665c",
         )
+
+    def _orient_workspace(self):
+        fa = LocalizationService.is_persian()
+        sidebar = int(fa)
+        self.grid_columnconfigure(sidebar, weight=0)
+        self.grid_columnconfigure(1-sidebar, weight=1)
+        self.control_panel.grid_configure(column=sidebar)
+        self.center_frame.grid_configure(column=1-sidebar, padx=6)
+        self.brand_icon.pack_configure(side="right" if fa else "left")
+        self.title_lbl.pack_configure(side="right" if fa else "left")
+        for button in (self.lang_btn, self.theme_btn, self.darkroom_btn, self.sound_btn):
+            button.pack_configure(side="left" if fa else "right")
+            button.configure(compound="right" if fa else "left")
+        self.spectrum_rule.place(relx=int(fa), rely=1, x=-16 if fa else 16, y=-3,
+                                 anchor="se" if fa else "sw")
+        self._update_sound_button()
+
+    def _apparatus_value(self, key):
+        slider, _ = self._apparatus_control(key)
+        return slider.get()
+
+    def _apparatus_control(self, key):
+        panel = self.control_panel
+        return {
+            "slit": (panel.slit_slider, panel._on_slit_change),
+            "focus": (panel.coll_focus_slider, panel._on_focus_change),
+            "tilt": (panel.tilt_x_slider, panel._on_tilt_change),
+        }[key]
+
+    def _adjust_apparatus(self, key, value):
+        slider, update = self._apparatus_control(key)
+        slider.set(max(slider.cget("from_"), min(slider.cget("to"), value)))
+        if key in ("tilt", "focus") and not self.error_model.params.enabled:
+            self.control_panel.sw_errors.select()
+            self.control_panel._on_toggle_errors()
+        update(slider.get())
 
     def _toggle_theme(self):
         current = ctk.get_appearance_mode()
@@ -402,8 +459,7 @@ class MainWindow(ctk.CTk):
         self.darkroom_btn.configure(text=" " + LocalizationService.t("darkroom_toggle"), font=FontManager.get_ui_font(11, "bold", is_fa))
 
         # Re-pack header according to RTL direction
-        self.title_lbl.pack_forget()
-        self.title_lbl.pack(side="left" if not is_fa else "right", padx=16, pady=6)
+        self._orient_workspace()
 
         self._update_tabview_titles()
         self.control_panel.refresh_language()
@@ -411,6 +467,7 @@ class MainWindow(ctk.CTk):
         self.view_apparatus_3d.refresh_language()
         self.view_calculations.refresh_language()
         self.view_guide.refresh_language()
+        self.metrics_panel.refresh_language()
         self._on_parameter_changed()
 
     def _on_tab_changed(self):

@@ -82,5 +82,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=os.path.abspath('assets/Logo/favicon.ico'),
+    icon="assets/identity.ico",
 )

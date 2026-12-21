@@ -10,6 +10,7 @@ import customtkinter as ctk
 from physics.spectrometer_model import SpectrometerModel, VernierReading
 from utils.localization import LocalizationService
 from utils.font_manager import FontManager
+from ui.lab_style import ACTION, EDGE, HOVER, MUTED, PANEL, decorate_button
 
 class MetricsPanel(ctk.CTkFrame):
     """
@@ -23,11 +24,12 @@ class MetricsPanel(ctk.CTkFrame):
         on_record_click: Optional[Callable[[], None]] = None,
         **kwargs
     ):
-        super().__init__(master, fg_color="#181820", corner_radius=8, height=48, **kwargs)
+        super().__init__(master, fg_color=PANEL, border_width=1, border_color=EDGE, corner_radius=10, height=48, **kwargs)
         self.model = model
         self.on_record_click = on_record_click
 
         self._create_widgets()
+        self.refresh_language()
 
     def _create_widgets(self):
         is_fa = LocalizationService.is_persian()
@@ -42,42 +44,62 @@ class MetricsPanel(ctk.CTkFrame):
         # Tile 1: Telescope Angle
         t1 = ctk.CTkFrame(self, fg_color="transparent")
         t1.grid(row=0, column=0, padx=6, pady=4)
-        ctk.CTkLabel(t1, text=LocalizationService.t("tel_tele_angle"), font=font_sub, text_color="#94A3B8").pack(anchor="center")
+        self.cap1 = ctk.CTkLabel(t1, text=LocalizationService.t("tel_tele_angle"), font=font_sub, text_color=MUTED)
+        self.cap1.pack(anchor="center")
         self.lbl_tele_angle = ctk.CTkLabel(t1, text="0.000°", font=font_num, text_color="#E2E8F0")
         self.lbl_tele_angle.pack(anchor="center")
 
         # Tile 2: Vernier 1 (V1)
         t2 = ctk.CTkFrame(self, fg_color="transparent")
         t2.grid(row=0, column=1, padx=6, pady=4)
-        ctk.CTkLabel(t2, text=LocalizationService.t("tel_vernier_1"), font=font_sub, text_color="#94A3B8").pack(anchor="center")
+        self.cap2 = ctk.CTkLabel(t2, text=LocalizationService.t("tel_vernier_1"), font=font_sub, text_color=MUTED)
+        self.cap2.pack(anchor="center")
         self.lbl_v1 = ctk.CTkLabel(t2, text="0° 00'", font=font_num, text_color="#38BDF8")
         self.lbl_v1.pack(anchor="center")
 
         # Tile 3: Vernier 2 (V2)
         t3 = ctk.CTkFrame(self, fg_color="transparent")
         t3.grid(row=0, column=2, padx=6, pady=4)
-        ctk.CTkLabel(t3, text=LocalizationService.t("tel_vernier_2"), font=font_sub, text_color="#94A3B8").pack(anchor="center")
+        self.cap3 = ctk.CTkLabel(t3, text=LocalizationService.t("tel_vernier_2"), font=font_sub, text_color=MUTED)
+        self.cap3.pack(anchor="center")
         self.lbl_v2 = ctk.CTkLabel(t3, text="180° 00'", font=font_num, text_color="#C084FC")
         self.lbl_v2.pack(anchor="center")
 
         # Tile 4: Active Centered Spectral Line (Always Vazirmatn for Persian)
         t4 = ctk.CTkFrame(self, fg_color="transparent")
         t4.grid(row=0, column=3, padx=6, pady=4)
-        ctk.CTkLabel(t4, text=LocalizationService.t("tel_active_line"), font=font_sub, text_color="#94A3B8").pack(anchor="center")
+        self.cap4 = ctk.CTkLabel(t4, text=LocalizationService.t("tel_active_line"), font=font_sub, text_color=MUTED)
+        self.cap4.pack(anchor="center")
         self.lbl_line = ctk.CTkLabel(t4, text=LocalizationService.t("none_detected"), font=font_line, text_color="#F59E0B")
         self.lbl_line.pack(anchor="center")
 
         # Tile 5: Action Record Button
         t5 = ctk.CTkFrame(self, fg_color="transparent")
         t5.grid(row=0, column=4, padx=6, pady=4)
-        ctk.CTkButton(
+        self.btn_record = ctk.CTkButton(
             t5,
             text=LocalizationService.t("btn_add_measurement"),
             font=font_btn,
-            fg_color="#0284C7",
-            hover_color="#0369A1",
+            fg_color=ACTION,
+            hover_color=HOVER,
             command=self._on_record
-        ).pack(anchor="center")
+        )
+        decorate_button(self.btn_record, "plus", is_fa)
+        self.btn_record.pack(anchor="center")
+        self._tiles = (t1, t2, t3, t4, t5)
+
+    def refresh_language(self):
+        fa = LocalizationService.is_persian()
+        captions = ("tel_tele_angle", "tel_vernier_1", "tel_vernier_2", "tel_active_line")
+        for label, key in zip((self.cap1, self.cap2, self.cap3, self.cap4), captions):
+            label.configure(text=LocalizationService.t(key), font=FontManager.get_ui_font(10, "bold", fa))
+        for index, tile in enumerate(self._tiles):
+            tile.grid_configure(column=4-index if fa else index)
+        self.grid_columnconfigure(1, weight=2 if fa else 1)
+        self.grid_columnconfigure(3, weight=1 if fa else 2)
+        self.btn_record.configure(text=LocalizationService.t("btn_add_measurement"),
+                                  font=FontManager.get_ui_font(11, "bold", fa),
+                                  compound="right" if fa else "left")
 
     def _on_record(self):
         if self.on_record_click:

@@ -44,32 +44,32 @@ class LocalizationService:
 
         # Tabs
         "tab_eyepiece": {
-            "en": "1. Eyepiece & Reticle",
-            "fa": "۱. چشمی و رتیکول"
+            "en": "Eyepiece",
+            "fa": "چشمی"
         },
         "tab_verniers": {
-            "en": "2. Dual Verniers Zoom",
-            "fa": "۲. ذره‌بین ورنیه‌ها"
+            "en": "Verniers",
+            "fa": "ورنیه‌ها"
         },
         "tab_app_2d": {
-            "en": "3. 2D Setup & Rays",
-            "fa": "۳. نمای بالای دستگاه"
+            "en": "Optical bench",
+            "fa": "میز اپتیک"
         },
         "tab_app_3d": {
-            "en": "4. 3D Apparatus",
-            "fa": "۴. نمای سه‌بعدی"
+            "en": "3D apparatus",
+            "fa": "دستگاه سه‌بعدی"
         },
         "tab_profile_1d": {
-            "en": "5. Spectral Profile",
-            "fa": "۵. پروفایل شدت طیف"
+            "en": "Spectrum",
+            "fa": "طیف"
         },
         "tab_calc": {
-            "en": "6. Equations & Worksheets",
-            "fa": "۶. محاسبات و گزارش"
+            "en": "Calculations",
+            "fa": "محاسبات"
         },
         "tab_guide": {
-            "en": "7. Lab Guide & Theory",
-            "fa": "۷. راهنما و روش شوستر"
+            "en": "Guide",
+            "fa": "راهنما"
         },
 
         # Control Panel Titles

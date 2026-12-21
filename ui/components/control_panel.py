@@ -399,6 +399,13 @@ class ControlPanel(ctk.CTkScrollableFrame):
         self.lbl_tilt.configure(text=LocalizationService.t("lbl_table_tilt"), font=font_lbl)
         self.lbl_ecc.configure(text=LocalizationService.t("lbl_eccentricity"), font=font_lbl)
 
+        for section in (self.sec1, self.sec2, self.sec3, self.sec4):
+            for widget in section.winfo_children():
+                if isinstance(widget, ctk.CTkLabel) and widget.winfo_manager() == "pack":
+                    info = widget.pack_info()
+                    if info.get("side") in ("top", "bottom"):
+                        widget.pack_configure(anchor="e" if is_fa else "w")
+                        widget.configure(anchor="e" if is_fa else "w")
         self._sync_clamp_ui_state()
 
     # ==========================================================================

@@ -17,6 +17,7 @@ from utils.color_utils import ColorUtils
 from utils.localization import LocalizationService
 from utils.font_manager import FontManager
 from utils.audio_effects import AudioEffects
+from ui.lab_style import DragHandles, NIGHT, MUTED, family
 
 class Apparatus2DView(ctk.CTkFrame):
     """
@@ -28,11 +29,16 @@ class Apparatus2DView(ctk.CTkFrame):
         master,
         model: SpectrometerModel,
         on_angle_change: Optional[Callable[[float], None]] = None,
+        on_adjust=None,
+        get_setting=None,
         **kwargs
     ):
         super().__init__(master, **kwargs)
         self.model = model
         self.on_angle_change = on_angle_change
+        self.on_adjust = on_adjust
+        self.get_setting = get_setting
+        self._scene = (None, None)
 
         self.optic_mode = "grating" # "grating" or "prism"
         self._is_dragging = False
@@ -44,7 +50,7 @@ class Apparatus2DView(ctk.CTkFrame):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        self.canvas = tk.Canvas(self, bg="#0E0E12", highlightthickness=0, cursor="hand2")
+        self.canvas = tk.Canvas(self, bg=NIGHT, highlightthickness=0, cursor="hand2")
         self.canvas.grid(row=0, column=0, sticky="nsew", padx=4, pady=4)
 
         # Mouse drag rotation bindings
@@ -52,14 +58,44 @@ class Apparatus2DView(ctk.CTkFrame):
         self.canvas.bind("<B1-Motion>", self._on_drag)
         self.canvas.bind("<ButtonRelease-1>", self._on_release)
         self.canvas.bind("<Configure>", lambda e: self.render_apparatus())
+        self.handles = DragHandles(self.canvas, self._move_handle, self.render_apparatus, self._start_handle)
+
+    def _start_handle(self, key):
+        if key == "telescope":
+            return
+        self._handle_base = self.get_setting(key) if self.get_setting else 0
+
+    def _move_handle(self, key, dx, dy):
+        if key == "telescope":
+            x, y = self.handles.points[key]
+            self._update_angle_from_mouse(x + dx, y + dy)
+        elif self.on_adjust:
+            scale = {"slit": .0015, "focus": .8, "tilt": .06}[key]
+            self.on_adjust(key, self._handle_base + scale * (dy if key == "tilt" else dx))
 
     def _on_press(self, event):
-        self._is_dragging = True
+        if self.handles.press(event):
+            self._is_dragging = self.handles.active == "telescope"
+            return
+        self._is_dragging = False
+        # Grabbing anywhere on the telescope tube also rotates it.
+        tip = self.handles.points.get("telescope")
+        if tip:
+            cx, cy = self.canvas.winfo_width()/2, self.canvas.winfo_height()/2
+            vx, vy = tip[0]-cx, tip[1]-cy
+            length = math.hypot(vx, vy)
+            dx, dy = event.x-cx, event.y-cy
+            if length and 22 <= (dx*vx + dy*vy)/length <= length + 14 and abs(dx*vy - dy*vx)/length < 18:
+                self._is_dragging = True
+        if not self._is_dragging:
+            return
         self._update_angle_from_mouse(event.x, event.y)
 
     def _on_drag(self, event):
         if self._is_dragging:
             self._update_angle_from_mouse(event.x, event.y)
+        else:
+            self.handles.drag(event)
 
     def _on_release(self, event):
         self._is_dragging = False
@@ -99,6 +135,10 @@ class Apparatus2DView(ctk.CTkFrame):
         source: Optional[SpectralSource] = None
     ):
         """Redraws the physical spectrometer apparatus and optical rays."""
+        if source is None and peaks is None:
+            peaks, source = self._scene
+        else:
+            self._scene = (peaks, source)
         self.canvas.delete("all")
         w = self.canvas.winfo_width()
         h = self.canvas.winfo_height()
@@ -214,7 +254,7 @@ class Apparatus2DView(ctk.CTkFrame):
                 p_apex[0], p_apex[1],
                 fill="#38BDF8", outline="#BAE6FD", width=2, stipple="gray50"
             )
-            self.canvas.create_text(cx - 2, cy, text="PRISM", fill="#0369A1", font=("Space Grotesk", 7, "bold"))
+            self.canvas.create_text(cx - 2, cy, text="منشور" if LocalizationService.is_persian() else "Prism", fill="#0369A1", font=(family(LocalizationService.is_persian()), 8, "bold"))
         else:
             # Transmission Diffraction Grating Plate (Rectangular glass block)
             g_h = 32
@@ -248,7 +288,7 @@ class Apparatus2DView(ctk.CTkFrame):
         eye_x = cx + tele_len * cos_t
         eye_y = cy + tele_len * sin_t
         self.canvas.create_oval(eye_x - 12, eye_y - 12, eye_x + 12, eye_y + 12, fill="#18181B", outline="#38BDF8", width=2)
-        self.canvas.create_text(eye_x + 18 * nx, eye_y + 18 * ny, text="Eyepiece", fill="#38BDF8", font=("Space Grotesk", 8, "bold"))
+        self.canvas.create_text(eye_x + 18 * nx, eye_y + 18 * ny, text=LocalizationService.t("tab_eyepiece"), fill="#38BDF8", font=(family(LocalizationService.is_persian()), 8, "bold"))
 
         clamp_x = cx + (r_scale * 0.85) * cos_t
         clamp_y = cy + (r_scale * 0.85) * sin_t
@@ -270,5 +310,18 @@ class Apparatus2DView(ctk.CTkFrame):
         # 8. HUD & Interactive Tip
         is_fa = LocalizationService.is_persian()
         font_txt = FontManager.get_persian_font(10) if is_fa else FontManager.get_number_font(10)
-        tip_msg = "جهت چرخاندن تلسکوپ روی آن کلیک کرده و بکشید — دایره رنگی نشان‌دهنده قفل است" if is_fa else "Click and drag telescope arm to rotate | Green/Red dot indicates clamp"
+        positions = {
+            "telescope": (eye_x, eye_y),
+            "slit": (cx-coll_len+8, cy+23),
+            "focus": (cx-coll_len-27, cy+47),
+            "tilt": (cx, cy-22),
+        }
+        self.handles.draw(positions)
+        for key, (en, fa) in {"slit": ("Slit", "شکاف"), "focus": ("Focus", "فوکوس"),
+                              "tilt": ("Table tilt", "شیب میز")}.items():
+            x, y = positions[key]
+            self.canvas.create_text(x, y+17, text=fa if is_fa else en,
+                                    font=(family(is_fa), 9), fill=MUTED)
+        tip_msg = ("تلسکوپ، شکاف، فوکوس و میز را با دستگیره تنظیم کنید."
+                   if is_fa else "Drag or select a handle to adjust telescope, slit, focus, or table tilt.")
         LocalizationService.render_canvas_persian(self.canvas, cx, h - 18, text=tip_msg, fill="#94A3B8", font=font_txt)
