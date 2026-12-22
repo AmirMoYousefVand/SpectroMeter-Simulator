@@ -1,3 +1,5 @@
+[راهنمای کامل به‌روز و نسخهٔ وب](README-fa.md)
+
 # شبیه‌ساز دقیق اسپکترومتر اپتیکی و توری پراش (گونیومتر آزمایشگاهی)
 
 **نسخهٔ فعلی** · [v1.2.0 و فایل اجرایی ویندوز](https://github.com/AmirMoYousefVand/SpectroMeter-Simulator/releases/latest)
