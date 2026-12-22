@@ -1,5 +1,7 @@
 # شبیه‌ساز دقیق اسپکترومتر اپتیکی و توری پراش (گونیومتر آزمایشگاهی)
 
+**نسخهٔ فعلی** · [v1.2.0 و فایل اجرایی ویندوز](https://github.com/AmirMoYousefVand/SpectroMeter-Simulator/releases/latest)
+
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Platform Windows](https://img.shields.io/badge/platform-Windows%2064--bit-0078D6.svg)](https://github.com/AmirMoYousefVand/SpectroMeter-Simulator)
 [![GUI CustomTkinter](https://img.shields.io/badge/GUI-CustomTkinter-10B981.svg)](https://github.com/TomSchimansky/CustomTkinter)
